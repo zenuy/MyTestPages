@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>战斗报告</title>
+	<style>
+		:root {
+			--avatar-width: 48.8%;
+			--avatar-height: 27.4%;
+			--avatar-top: 16.4%;
+			--avatar-left: 25.7%;
+			--score-top: 20%;
+			--score-left: 35%;
+			--score-size: 5vw;
+		}
+
+		body {
+			margin: 0;
+			padding: 0;
+			background-color: #ffffff;
+			min-height: 100vh;
+			overflow-x: hidden;
+		}
+
+		.report-container {
+			position: relative;
+			width: 100vw;
+			line-height: 0;
+		}
+
+		.main-bg {
+			width: 100vw;
+			height: auto;
+			display: block;
+		}
+
+		#user-avatar {
+			position: absolute;
+			width: var(--avatar-width);
+			height: var(--avatar-height);
+			top: var(--avatar-top);
+			left: var(--avatar-left);
+			border-radius: 0;
+			object-fit: cover;
+			border: none;
+			background-color: #333;
+		}
+
+		.stat-text {
+			position: absolute;
+			color: gold;
+			font-family: "Microsoft YaHei", sans-serif;
+			font-weight: bold;
+			font-size: var(--score-size);
+			line-height: 1;
+			top: var(--score-top);
+			left: var(--score-left);
+		}
+	</style>
+</head>
+<body>
+	<div class="report-container">
+		<img class="main-bg" id="bg-img" alt="战斗报告底图" />
+		<img id="user-avatar" alt="Avatar" />
+		<div class="stat-text" id="score-val"></div>
+	</div>
+
+	<script>
+		const DEFAULT_BG = "./static/h5.png";
+		const DEFAULT_AVATAR = buildDefaultAvatar();
+		const BACKGROUND_BY_TYPE = {
+			"default": DEFAULT_BG,
+			"1": DEFAULT_BG,
+			"boss": DEFAULT_BG,
+		};
+
+		const params = readShareParams();
+		const avatarUrl = params.av || DEFAULT_AVATAR;
+		const reportType = params.t || "default";
+		const score = params.s || "";
+
+		const bgEl = document.getElementById("bg-img");
+		const avatarEl = document.getElementById("user-avatar");
+		const scoreEl = document.getElementById("score-val");
+
+		bgEl.src = BACKGROUND_BY_TYPE[reportType] || BACKGROUND_BY_TYPE.default;
+		avatarEl.src = avatarUrl;
+		avatarEl.onerror = () => {
+			avatarEl.src = DEFAULT_AVATAR;
+		};
+
+		if (score) {
+			scoreEl.textContent = score;
+		} else {
+			scoreEl.style.display = "none";
+		}
+
+		function readShareParams() {
+			const rawParams = getHashOrSearchParams();
+			const encodedPayload = rawParams.get("d");
+			if (encodedPayload) {
+				const payload = decodePayload(encodedPayload);
+				return {
+					av: payload.av || "",
+					s: payload.s || "",
+					t: payload.t || "",
+				};
+			}
+
+			return {
+				av: rawParams.get("av") || "",
+				s: rawParams.get("s") || "",
+				t: rawParams.get("t") || "",
+			};
+		}
+
+		function getHashOrSearchParams() {
+			const hash = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : window.location.hash;
+			if (hash) return new URLSearchParams(hash);
+			const search = window.location.search.startsWith("?") ? window.location.search.slice(1) : window.location.search;
+			return new URLSearchParams(search);
+		}
+
+		function decodePayload(value) {
+			const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+			const padding = "=".repeat((4 - normalized.length % 4) % 4);
+			const binary = atob(normalized + padding);
+			const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+			return JSON.parse(new TextDecoder().decode(bytes));
+		}
+
+		function buildDefaultAvatar() {
+			const svg = `
+				<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+					<circle cx="150" cy="150" r="150" fill="#444"/>
+					<circle cx="150" cy="118" r="54" fill="#d8d8d8"/>
+					<path d="M60 250c18-52 56-82 90-82s72 30 90 82" fill="#d8d8d8"/>
+				</svg>
+			`.trim();
+			return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+		}
+	</script>
+</body>
+</html>
